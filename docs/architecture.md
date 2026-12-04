@@ -31,3 +31,8 @@
 - Filtres : batterie, autonomie, disponibilité, type de véhicule, période (graphiques d'évolution). Case « batterie critique » pour le cas d'usage < 20 %.
 - Actualisation : manuelle (bouton) ou automatique toutes les 60 s ; date de dernière ingestion affichée. Cache de 20 s des appels API.
 - Limite : les courbes d'évolution portent sur toute la flotte (agrégats `ingestion_stats`), elles ne tiennent pas compte des filtres.
+
+## Rafraîchissement des données
+- `python -m data_pipeline.run --loop --interval 300` : ingestion périodique (intervalle minimal de 60 s pour ménager les API publiques, configurable via `INGEST_INTERVAL_SECONDS`).
+- Un cycle en échec est journalisé et la boucle continue ; arrêt propre sur SIGTERM/SIGINT (conteneur, Kubernetes).
+- Le dashboard n'ingère pas : il lit l'API. Son bouton « Actualiser » vide seulement son cache de 20 s.
