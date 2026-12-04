@@ -111,3 +111,26 @@ def transform_weather(payload: dict[str, Any] | None) -> dict[str, Any] | None:
         "precipitation_mm": _to_float(current.get("precipitation")),
         "wind_kmh": _to_float(current.get("wind_speed_10m")),
     }
+
+def compute_stats(
+    df: pd.DataFrame,
+    ingested_at: datetime,
+    weather: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Calcule les KPI agrégés d'une ingestion (stockés dans ingestion_stats)."""
+    weather = weather or {}
+    has_rows = len(df) > 0
+    return {
+        "ingested_at": ingested_at,
+        "total_vehicles": int(len(df)),
+        "available_vehicles": int(df["is_available"].sum()),
+        "disabled_vehicles": int(df["is_disabled"].sum()),
+        "reserved_vehicles": int(df["is_reserved"].sum()),
+        "critical_vehicles": int((df["battery_level"] == "critical").sum()),
+        "avg_battery_percent": float(df["battery_percent"].mean()) if has_rows else None,
+        "avg_range_km": float(df["range_km"].mean()) if has_rows else None,
+        "temperature_c": weather.get("temperature_c"),
+        "humidity_pct": weather.get("humidity_pct"),
+        "precipitation_mm": weather.get("precipitation_mm"),
+        "wind_kmh": weather.get("wind_kmh"),
+    }

@@ -12,3 +12,9 @@
 - Normalisation : batterie en % (fraction × 100), autonomie en km (mètres / 1000), horodatage en UTC.
 - Disponibilité (estimation, pas une garantie commerciale) : non désactivé ET non réservé.
 - Niveaux de batterie : critique < 20 %, faible de 20 à 40 %, correct ≥ 40 %.
+
+## Étape 2c : stockage
+- Environnement local : Docker Compose (PostgreSQL 16, Cassandra 4.1 à un nœud, heap 512 Mo). Secrets dans `.env` (non versionné), modèle dans `.env.example`.
+- PostgreSQL : `vehicles_current` (état courant, upsert + purge des véhicules absents du dernier instantané) et `ingestion_stats` (KPI agrégés + météo par ingestion, utilisés pour les courbes d'évolution).
+- Cassandra : `vehicle_snapshots`, clé de partition `bike_id`, clustering `ingested_at DESC` (historique par véhicule). Keyspace `mobility`, RF=1 en local, RF=3 sur 3 nœuds en Kubernetes.
+- Limite : `free_bike_status` ne liste que les véhicules libres, donc `is_disabled` et `is_reserved` valent toujours False dans les données observées.
