@@ -18,3 +18,9 @@
 - PostgreSQL : `vehicles_current` (état courant, upsert + purge des véhicules absents du dernier instantané) et `ingestion_stats` (KPI agrégés + météo par ingestion, utilisés pour les courbes d'évolution).
 - Cassandra : `vehicle_snapshots`, clé de partition `bike_id`, clustering `ingested_at DESC` (historique par véhicule). Keyspace `mobility`, RF=1 en local, RF=3 sur 3 nœuds en Kubernetes.
 - Limite : `free_bike_status` ne liste que les véhicules libres, donc `is_disabled` et `is_reserved` valent toujours False dans les données observées.
+
+## Étape 2d : API FastAPI
+- Backend : `backend/` (`main.py` endpoints, `queries.py` SQL, `db.py` pool de connexions, `schemas.py` modèles Pydantic). Lecture seule sur PostgreSQL.
+- Endpoints : `/health`, `/kpis`, `/vehicles`, `/vehicles/{bike_id}`, `/vehicle-types`, `/charts/battery-distribution`, `/charts/range-distribution`, `/charts/status`, `/charts/history`. Documentation interactive sur `/docs`.
+- Filtres communs : batterie min/max, autonomie min/max, disponibilité, type de véhicule. Les bornes max sont exclues (`battery_max=20` → batterie < 20 %).
+- Sécurité et robustesse : requêtes SQL paramétrées, validation des paramètres (422), 404 si véhicule inconnu, 503 si la base est injoignable (sans détail interne), mot de passe lu dans l'environnement uniquement.
