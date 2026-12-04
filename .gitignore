@@ -23,3 +23,4 @@ Thumbs.db
 *.log
 output/
 snapshots/
+coverage.xml

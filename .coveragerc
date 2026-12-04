@@ -1,0 +1,16 @@
+[run]
+source = data_pipeline, backend, starter
+branch = True
+relative_files = True
+omit =
+    frontend/*
+    tests/*
+    starter/main.py
+    */__init__.py
+
+[report]
+fail_under = 80
+show_missing = True
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
