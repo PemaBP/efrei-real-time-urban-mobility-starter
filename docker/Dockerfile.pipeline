@@ -1,0 +1,17 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+RUN useradd --create-home --uid 10001 appuser
+
+COPY requirements-pipeline.txt .
+RUN pip install -r requirements-pipeline.txt
+
+COPY data_pipeline/ data_pipeline/
+COPY starter/ starter/
+
+USER appuser
+CMD ["python", "-m", "data_pipeline.run", "--loop"]

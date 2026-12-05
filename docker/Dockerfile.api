@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Utilisateur non-root : limite les dégâts en cas de faille
+RUN useradd --create-home --uid 10001 appuser
+
+# Les dépendances d'abord : cette couche est mise en cache tant que le fichier ne change pas
+COPY requirements-api.txt .
+RUN pip install -r requirements-api.txt
+
+COPY backend/ backend/
+
+USER appuser
+EXPOSE 8000
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]

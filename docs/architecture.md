@@ -36,3 +36,12 @@
 - `python -m data_pipeline.run --loop --interval 300` : ingestion périodique (intervalle minimal de 60 s pour ménager les API publiques, configurable via `INGEST_INTERVAL_SECONDS`).
 - Un cycle en échec est journalisé et la boucle continue ; arrêt propre sur SIGTERM/SIGINT (conteneur, Kubernetes).
 - Le dashboard n'ingère pas : il lit l'API. Son bouton « Actualiser » vide seulement son cache de 20 s.
+
+
+## Étape 3 : tests automatisés et couverture
+Tests pytest (112) sur l'ETL, la collecte, le pipeline, l'API FastAPI, les requêtes SQL et le stockage.
+PostgreSQL et Cassandra sont remplacés par des doubles de test : la suite tourne sans service externe
+(dans Jenkins comme en local). Couverture mesurée avec pytest-cov (lignes + branches) : 99 %, seuil à 80 %
+(`fail_under` dans `.coveragerc`). Périmètre exclu : `frontend/` (Streamlit, non testable sans navigateur),
+`starter/main.py` (script de démonstration), `tests/` et `__init__.py`. Le rapport `coverage.xml`
+est consommé par SonarQube à l'étape 5.
