@@ -1,0 +1,43 @@
+# Outils CI (poste de dev uniquement). Aucun secret ici.
+services:
+  jenkins:
+    build: ./jenkins
+    container_name: jenkins
+    user: root                      # accès au socket Docker (dev local seulement)
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+    environment:
+      JAVA_OPTS: "-Xmx768m"         # plafonne la mémoire Jenkins
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - ci-net
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"   # évite les blocages de checks Elasticsearch en dev
+      SONAR_WEB_JAVAOPTS: "-Xmx512m -Xms256m"
+      SONAR_CE_JAVAOPTS: "-Xmx512m -Xms256m"
+      SONAR_SEARCH_JAVAOPTS: "-Xmx512m -Xms512m"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - ci-net
+networks:
+  ci-net:
+    name: ci-net
+
+volumes:
+  jenkins_home:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:

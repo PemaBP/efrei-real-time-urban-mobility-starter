@@ -24,3 +24,9 @@ Thumbs.db
 output/
 snapshots/
 coverage.xml
+
+# CI
+.venv-ci/
+reports/
+coverage.xml
+.scannerwork/
