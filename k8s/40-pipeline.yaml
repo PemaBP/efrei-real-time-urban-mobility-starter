@@ -1,0 +1,29 @@
+# Collecte + ETL en boucle (Dott + Open-Meteo -> PostgreSQL + Cassandra)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pipeline
+  namespace: urban-mobility
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: pipeline }
+  template:
+    metadata:
+      labels: { app: pipeline }
+    spec:
+      containers:
+        - name: pipeline
+          image: pemabp/urban-mobility-pipeline:latest
+          imagePullPolicy: Always
+          command: ["python", "-m", "data_pipeline.run", "--loop"]
+          envFrom:
+            - configMapRef: { name: app-config }
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: app-secrets, key: POSTGRES_PASSWORD }
+          resources:
+            requests: { cpu: 50m, memory: 192Mi }
+            limits: { cpu: 500m, memory: 384Mi }

@@ -1,0 +1,17 @@
+# Configuration non sensible. Les secrets sont dans app-secrets (jamais dans Git).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: urban-mobility
+data:
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: mobility
+  POSTGRES_USER: mobility
+  CASSANDRA_HOSTS: cassandra
+  CASSANDRA_PORT: "9042"
+  CASSANDRA_KEYSPACE: mobility
+  CASSANDRA_RF: "3"
+  INGEST_INTERVAL_SECONDS: "300"
+  LOG_LEVEL: INFO

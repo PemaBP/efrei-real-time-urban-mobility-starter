@@ -27,9 +27,14 @@ spec:
       labels:
         app: postgres
     spec:
+      # Démarrage en non-root : l'entrypoint saute gosu (qui boucle sur ce noyau)
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
       containers:
         - name: postgres
-          image: postgres:16-alpine
+          image: postgres:16
           ports:
             - containerPort: 5432
           env:
@@ -52,15 +57,14 @@ spec:
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", "mobility", "-d", "mobility"]
-            initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             exec:
               command: ["pg_isready", "-U", "mobility", "-d", "mobility"]
             periodSeconds: 20
           resources:
-            requests: { cpu: 100m, memory: 128Mi }
-            limits: { cpu: 500m, memory: 384Mi }
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 1000m, memory: 512Mi }
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
