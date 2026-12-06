@@ -103,12 +103,14 @@ ONE est le plus disponible mais aussi le moins sûr : une seule copie à jour.
 Protocole : 2 nœuds éteints, écriture de la ligne 50 en ONE (seul cassandra-0 la reçoit), `nodetool pausehandoff` sur cassandra-0
 pour empêcher le rejeu immédiat des hints, remontée à 3 nœuds, puis lectures depuis cassandra-2.
 
-| Étape | CL | Résultat | Interprétation |
-|---|---|---|---|
-| Écriture id=50 | ONE | OK (acquittée) | seul cassandra-0 possède la donnée |
-| Lecture depuis cassandra-2 | ONE | 0 ligne | le réplica interrogé n'avait pas la donnée : cohérence à terme |
-| Lecture | QUORUM | 1 ligne (`v1_ecrit_en_ONE`) | au moins un des 2 réplicas interrogés avait la donnée ; la version la plus récente est retenue |
-| Lecture depuis cassandra-1, après `resumehandoff` | ALL | 1 ligne | les 3 réplicas sont cohérents |
+| Étape | Commande | CL | État des nœuds | Résultat | Interprétation |
+|---|---|---|---|---|---|
+| 1 | INSERT + SELECT id=50 (depuis cassandra-0) | ONE | 1 UN + 2 DN | OK : 1 ligne (`v1_ecrit_en_ONE`) | écriture acquittée, seul cassandra-0 possède la donnée |
+| 2 | `nodetool pausehandoff` + `scale --replicas=3` | / | 3 UN | nœuds remontés | rejeu des hints suspendu sur cassandra-0 |
+| 3 | SELECT id=50 (depuis cassandra-2) | ONE | 3 UN | **0 ligne** | le réplica interrogé n'avait pas encore la donnée : cohérence à terme |
+| 4 | SELECT id=50 (depuis cassandra-2) | QUORUM | 3 UN | 1 ligne (`v1_ecrit_en_ONE`) | au moins un des 2 réplicas interrogés avait la donnée, la version la plus récente est retenue |
+| 5 | `resumehandoff`, puis SELECT id=50 (depuis cassandra-1) | ALL | 3 UN | 1 ligne | les 3 réplicas sont cohérents |
+
 
 Lecture du résultat :
 - Une écriture ONE acquittée n'est pas forcément visible par une lecture ONE immédiate (R + W = 1 + 1 < RF).
