@@ -1,0 +1,95 @@
+# Cassandra : 3 nœuds (StatefulSet), stockage persistant par pod, RF=3 configuré côté keyspace.
+# Service headless : donne à chaque pod un nom DNS stable (cassandra-0.cassandra...), nécessaire au gossip.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cassandra
+  namespace: urban-mobility
+  labels:
+    app: cassandra
+spec:
+  clusterIP: None                # headless : le DNS renvoie l'IP de chaque pod
+  publishNotReadyAddresses: true # les pods se trouvent entre eux avant d'être "Ready"
+  selector:
+    app: cassandra
+  ports:
+    - name: intra
+      port: 7000
+    - name: cql
+      port: 9042
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cassandra
+  namespace: urban-mobility
+spec:
+  serviceName: cassandra
+  replicas: 3
+  podManagementPolicy: OrderedReady   # démarrage un nœud à la fois (indispensable pour rejoindre l'anneau)
+  selector:
+    matchLabels:
+      app: cassandra
+  template:
+    metadata:
+      labels:
+        app: cassandra
+    spec:
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+        - name: cassandra
+          image: cassandra:4.1
+          ports:
+            - containerPort: 7000
+              name: intra
+            - containerPort: 9042
+              name: cql
+          env:
+            - name: CASSANDRA_CLUSTER_NAME
+              value: urban-mobility
+            - name: CASSANDRA_DC
+              value: dc1
+            - name: CASSANDRA_RACK
+              value: rack1
+            - name: CASSANDRA_ENDPOINT_SNITCH
+              value: GossipingPropertyFileSnitch
+            - name: CASSANDRA_SEEDS
+              value: cassandra-0.cassandra.urban-mobility.svc.cluster.local
+            - name: MAX_HEAP_SIZE
+              value: 512M
+            - name: HEAP_NEWSIZE
+              value: 128M
+          startupProbe:
+            tcpSocket:
+              port: 9042
+            periodSeconds: 10
+            failureThreshold: 60     # jusqu'à 10 min pour démarrer
+          readinessProbe:
+            tcpSocket:
+              port: 9042
+            periodSeconds: 15
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: 9042
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 250m, memory: 896Mi }
+            limits: { cpu: "1", memory: 1280Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/cassandra
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 2Gi
